@@ -11,7 +11,7 @@ const Aurora = (() => {
     A.ok = [k, n, m, s].some(x => x.status === "fulfilled");
     return A;
   }
-  const SHIFT = (-LAT - 38.7) / 2.2, NEED = 5 - SHIFT;   // the further south you are, the weaker the aurora can be
+  const SHIFT = Math.round((-LAT - 38.7) / 2.2 * 10) / 10, NEED = 5 - SHIFT;   // the further south you are, the weaker the aurora can be
   const at = t => A.kp.find(x => t >= x.t && t < x.t + 10800)?.kp ?? null;
   const rate = k => k == null ? "No forecast" : NEED > 9 ? "Too far north" : (k += SHIFT) >= 7 ? "Strong chance" : k >= 6 ? "Good chance" : k >= 5 ? "Worth watching" : k >= 4 ? "Slim chance" : "Unlikely";
   function best(a, b) { let r = null; for (const x of A.kp) if (x.t + 10800 > a && x.t < b && (!r || x.kp > r.kp)) r = x; return r; }
