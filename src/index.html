@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10252b">
+<!--app-->
+<title>Photo Weather</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#10252b;--panel:#183239;--line:#2c4a51;--ink:#ecf3f0;--mute:#a5bcbb;--sun:#ff8a6b;--tide:#4fb8c4;--core:#f0c04a;--moon:#9fb4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+main,header,footer{max-width:1240px;margin:auto;padding:0 max(16px,3vw,env(safe-area-inset-right)) 0 max(16px,3vw,env(safe-area-inset-left))}
+header{padding-top:calc(24px + env(safe-area-inset-top))}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0}
+h2{font-size:22px;margin:32px 0 10px}
+p{margin:6px 0;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px;align-items:center}
+button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.card{background:var(--panel);border-radius:12px;padding:14px 16px}
+.card h3{margin:0;font-size:17px}.card table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.card th{font-weight:400;text-align:left;color:var(--mute);font-size:14px}.card td,.card th{padding:3px 6px 3px 0}
+.tl{display:flex;background:var(--panel);border-radius:12px;overflow:hidden}
+#labels{position:relative;flex:none;width:96px;border-right:1px solid var(--line);font-size:13px;line-height:1.2}
+#labels div{position:absolute;left:10px;right:4px}#labels small{display:block;color:var(--mute);font-size:13px}
+#scroll{overflow-x:auto;flex:1}#chart{display:block;touch-action:pan-x pan-y;cursor:crosshair}
+svg text{fill:var(--mute);font-size:13px;font-family:inherit}svg .hi{fill:var(--ink)}
+#read{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:4px 20px;margin-top:12px}
+#read b{display:block;grid-column:1/-1;font-size:18px}
+dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;margin:6px 0}dt{color:var(--mute)}dd{margin:0;font-weight:600}
+#blocked{background:#ffd23f;color:#10252b;padding:16px max(16px,3vw)}#blocked>div{max-width:1208px;margin:auto}#blocked b{font-size:18px}#blocked[hidden]{display:none}#msg:empty{display:none}#msg{background:#4a2a24;border-radius:8px;padding:10px 14px}
+#map{height:min(560px,70vh);border-radius:12px;background:#0b1a1f;z-index:0}#map a{color:#10252b}.screen{mix-blend-mode:screen}.leaflet-container{font:13px "Instrument Sans",system-ui,sans-serif}
+#layers{margin:0}#layers button[aria-pressed=false]{color:var(--mute)}#layers i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;border:1px solid #10252b}
+#maptools{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0}#mode,#layers{display:flex;flex-wrap:wrap;gap:8px}
+#scrub{display:flex;gap:12px;align-items:center;margin-top:10px}#time{flex:1;padding:0;accent-color:var(--sun)}#mapmsg:empty{display:none}#mapmsg{background:#4a2a24;border-radius:8px;padding:10px 14px}
+.kp{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:8px}.kp div{flex:1;text-align:center;font-size:13px}.kp i{display:block;background:var(--mute);border-radius:3px 3px 0 0;margin-top:2px}.kp .n i{background:#5fd39a}.wide{grid-column:1/-1}
+#tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0 16px}#tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}#tabs button[aria-selected=true]{border-color:var(--sun);font-weight:600}
+section h2:first-child{margin-top:8px}
+.wind{color:#fff;font:600 13px "Instrument Sans",system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000}.wind svg{display:block;margin:auto}.wind path{fill:#fff;stroke:#10252b}
+#times ul{list-style:none;margin:8px 0 0;padding:0}#times li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}#times li:first-child{border:0}#times i{width:12px;height:12px;border-radius:50%}#times small{display:block;color:var(--mute);font-size:14px}#times b{font-variant-numeric:tabular-nums}
+#fort{min-width:640px}#fort td{white-space:nowrap}#fort th{white-space:nowrap}
+.dim .leaflet-tile-pane{filter:brightness(.5) saturate(.45)}#bigmap{position:relative}#bigmap[hidden],#minis[hidden],#stamp[hidden]{display:none}
+#stamp{position:absolute;top:12px;right:12px;z-index:5;background:#10252be6;border-radius:8px;padding:6px 12px;font-size:15px}#stamp b{font-size:20px;margin-right:6px}#stamp.fc{background:#e8559a;color:#10252b}
+#minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}#minis figure{margin:0;background:var(--panel);border-radius:12px;padding:12px}#minis figcaption{font-weight:600;font-size:18px;margin-bottom:8px}#minis figcaption i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px}#minis small{font-weight:400;color:var(--mute);font-size:14px;margin-left:8px}#minis figure>b{display:block;margin-top:8px;min-height:24px}.mini{height:min(340px,42vh);border-radius:8px;background:#0b1a1f;z-index:0}
+#ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin:4px 0 4px 88px}#key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute);margin-top:8px}#key i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-right:6px}#play{min-width:76px}
+#app{margin:0;color:var(--sun);font-weight:600}#title{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#title h1{overflow-wrap:anywhere}#spots{margin:12px 0 0}#placebox{margin-top:12px}#placebox[hidden]{display:none}#placebox form div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}#placebox input{flex:1 1 200px}#hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}#hits button{text-align:left;padding:8px 12px;background:var(--bg)}#hits small{display:block;color:var(--mute);font-size:14px}#psay:empty{display:none}
+.pin{display:grid;gap:8px;min-width:190px;font-size:15px;color:#10252b}.pin input,.pin button{font-size:16px}
+#mw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px}#mw figure{margin:0;background:var(--panel);border-radius:12px;padding:12px}#mw figcaption{font-weight:600;font-size:18px}#mw canvas{display:block;width:100%}
+#mwbar{display:flex;gap:14px;align-items:flex-start;margin:14px 0}#mwbar>div{flex:1}#mwbar button{flex:none}#mw-t{display:block;width:100%;margin:0;padding:0;border:0;background:none;accent-color:var(--core)}#mw-strip{height:10px;border-radius:5px}#mw-tick{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
+@media(max-width:600px){#spots{flex-wrap:nowrap;overflow-x:auto}#spots button{flex:none}#mwbar{display:block}#days{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}#days button{flex:none}.bar{margin:10px 0}#tabs{margin-top:10px}#tabs button{padding:0 9px;font-size:15px}label{font-size:14px}}
+a{color:inherit}footer{padding-block:28px calc(40px + env(safe-area-inset-bottom))}
+</style></head><body>
+<div id="blocked" role="alert"><div><b>Live weather and maps are blocked in this window</b><p>You're probably looking at a preview, such as the one inside the Claude app. Previews can't load live weather, so everything looks empty.</p><p><b>To fix it:</b> download this file, find it in your Downloads folder, then double-click it to open it in Safari or Chrome.</p><p id="blockmore"></p></div></div>
+<header><p id="app">Photo Weather</p><div id="title"><h1 id="place"></h1><button id="change" aria-expanded="false" aria-controls="placebox">Change place</button></div><p class="mute" id="sub">Loading the forecast…</p>
+<div class="bar" id="spots" aria-label="Saved spots"></div>
+<div id="placebox" class="card" hidden><form id="find"><label for="q">Town, beach, park or mountain in Australia</label><div><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button>Search</button><button type="button" id="here">Use my location</button></div></form>
+<div id="hits"></div><p id="psay" role="status"></p>
+<form id="keep"><label for="rename">Name of this saved spot</label><div><input id="rename" maxlength="40" autocomplete="off"><button>Rename</button><button type="button" id="forget">Remove this spot</button></div></form>
+<p class="mute">You can also tap anywhere on the big map to save that exact spot.</p></div></header>
+<main>
+<div class="bar" id="days" aria-label="Choose a day"></div>
+<div class="bar"><label for="date">Any date</label><input type="date" id="date">
+<label for="model">Weather model</label><select id="model"></select><button id="refresh">Refresh</button></div>
+<p id="msg" role="status"></p>
+<nav id="tabs" role="tablist" aria-label="Sections"><button role="tab" data-t="map">Map</button><button role="tab" data-t="hours">Hour by hour</button><button role="tab" data-t="sun">Sun and moon</button><button role="tab" data-t="stars">Milky Way</button><button role="tab" data-t="aurora-tab">Aurora</button></nav>
+<section id="map-s">
+<div id="maptools"><div id="mode"><button data-m="cloud">Clouds</button><button data-m="rain">Rain forecast</button><button data-m="wind">Wind</button><button data-m="radar">Live radar</button><button data-m="satellite">Live satellite</button></div><div id="layers"></div></div>
+<p id="mapmsg" role="status"></p><div id="minis"><figure><figcaption><i style="background:rgb(31,163,220)"></i>High cloud<small>above 8 km</small></figcaption><div id="mini-cloud_cover_high" class="mini dim"></div><b id="now-cloud_cover_high"></b></figure><figure><figcaption><i style="background:rgb(232,85,154)"></i>Mid cloud<small>3 to 8 km</small></figcaption><div id="mini-cloud_cover_mid" class="mini dim"></div><b id="now-cloud_cover_mid"></b></figure><figure><figcaption><i style="background:rgb(224,128,20)"></i>Low cloud<small>up to 3 km</small></figcaption><div id="mini-cloud_cover_low" class="mini dim"></div><b id="now-cloud_cover_low"></b></figure></div>
+<div id="bigmap"><div id="map"></div><div id="stamp"></div></div>
+<div id="scrub"><button id="play">Play</button><input type="range" id="time" min="0" max="35" step="1" aria-label="Map time"></div><div id="ticks" aria-hidden="true"></div><div id="key"></div><p class="mute" id="cap"></p>
+</section>
+<section id="hours-s"><h2>Cloud at sunrise and sunset</h2><div class="cards" id="light"></div>
+<h2 id="tlh">Hour by hour</h2>
+<div class="tl"><div id="labels"></div><div id="scroll" tabindex="0" aria-label="Timeline. Use left and right arrow keys to move by an hour."><svg id="chart" role="img" aria-label="Hourly cloud, rain, wind, temperature, fog, tide, Milky Way and moon"></svg></div></div>
+<div class="card" id="read" aria-live="polite"></div>
+</section>
+<section id="sun-s"><h2 id="sunh">Sun and moon</h2><div class="cards" id="times"></div><h2>Next 14 days</h2><div class="card" style="overflow-x:auto"><table id="fort"></table></div></section>
+<section id="stars-s"><h2 id="mwh">Milky Way across the day</h2>
+<div id="mw"><figure><figcaption>Facing east</figcaption><canvas id="mw-e" role="img" aria-label="Sky facing east at the chosen time"></canvas></figure><figure><figcaption>Facing west</figcaption><canvas id="mw-w" role="img" aria-label="Sky facing west at the chosen time"></canvas></figure></div>
+<div id="mwbar"><button id="mw-play">Play the day</button><div><input type="range" id="mw-t" min="0" max="287" step="1" aria-label="Time of day"><div id="mw-strip" aria-hidden="true"></div><div id="mw-tick" aria-hidden="true"><span>Midnight</span><span>6 am</span><span>Midday</span><span>6 pm</span><span>Midnight</span></div></div></div>
+<p><b id="mw-when"></b><br><span id="mw-say"></span></p>
+<p class="mute">The dashed gold line is the core's path for the day, marked every two hours. The flat edge is the horizon. The band is drawn from its calculated position, so a photo will look different.</p>
+<h2>Best time and darkness</h2><div class="cards" id="night"></div></section>
+<section id="aurora-tab-s"><h2>Aurora australis</h2><div class="cards" id="aurora"></div>
+<h2>Aurora alerts on Instagram</h2><div class="cards"><div class="card"><h3><a href="https://www.instagram.com/bureauofmeteorology/" target="_blank" rel="noopener">Bureau of Meteorology</a></h3><p>Official aurora alerts, mixed in with general weather posts.</p></div><div class="card"><h3><a href="https://www.instagram.com/xpmelb/" target="_blank" rel="noopener">Arun Chandran</a></h3><p>Melbourne based, founder of the Aurora Australis Facebook group. Aurora alerts, mixed in with travel posts.</p></div></div>
+<p class="mute">To get notified, follow the page in Instagram, then tap the bell on its profile.</p></section>
+</main>
+<footer class="mute">
+<p>Low cloud is up to 3 km, mid is 3 to 8 km, high is above 8 km. Fog risk is this page's own estimate from model fog codes, humidity and wind.</p>
+<p>Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0, from the ECMWF (European), GFS (American) and ICON (German) models. Moon, sun and Milky Way positions are calculated here and ignore hills and trees.</p>
+<p>Aurora: <a href="https://www.swpc.noaa.gov/">NOAA Space Weather Prediction Center</a>. Chance ratings are rules of thumb for a camera with a clear, dark view south. Radar and satellite have gaps and can miss light rain.</p>
+<p>Tides are modelled sea levels at the nearest coast, in metres above or below average, so they won't match a tide table's heights. Check the official tables before going onto rocks or sandbars. Map colours cover about 300 km around the place.</p></footer>
+<script>document.getElementById("blocked").hidden = true;</script>
+<script src="leaflet.js"></script>
+<script src="places.js"></script>
+<script src="astro.js"></script>
+<script src="tides.js"></script>
+<script src="map.js"></script>
+<script src="skyview.js"></script>
+<script src="aurora.js"></script>
+<script src="app.js"></script>
+</body></html>

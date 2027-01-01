@@ -1,0 +1,2 @@
+{"name": "Photo Weather", "short_name": "Photo Weather", "description": "Cloud, wind, rain, Milky Way and aurora for photography anywhere in Australia.", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#10252b", "theme_color": "#10252b",
+ "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
